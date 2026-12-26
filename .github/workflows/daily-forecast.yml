@@ -1,0 +1,52 @@
+name: daily forecast
+
+on:
+  schedule:
+    - cron: "37 14 * * *"      # 14:37 UTC: the weather forecast and the observations of the day are there by about 10 UTC
+  workflow_dispatch:           # button "Run workflow"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-forecast
+
+jobs:
+  forecast:
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1          # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0      # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install --quiet -r requirements.txt
+      - name: Test
+        run: python -m pytest -q
+      - name: Forecast
+        run: python -m neonwater forecast --out out
+      - name: Check the format
+        run: python -m neonwater check out/aquatics-*.csv.gz
+      - name: Keep the file for 90 days
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: forecast-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 90
+      # Sends the file only if the repository variable SUBMIT has the value true.
+      # (Settings > Secrets and variables > Actions > Variables). Without the variable nothing is sent.
+      - name: Submit
+        if: ${{ github.event.repository.private == false && vars.SUBMIT == 'true' }}
+        env:
+          SUBMIT: ${{ vars.SUBMIT }}
+        run: python -m neonwater submit out/aquatics-*.csv.gz
+      - name: Not submitted
+        if: ${{ github.event.repository.private || vars.SUBMIT != 'true' }}
+        run: echo "::notice::Forecast saved as an artifact. No challenge submission."
