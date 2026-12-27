@@ -42,9 +42,9 @@ The values are in [`data/site_constants.csv`](data/site_constants.csv); they are
 The uncertainty of the constants is not represented separately.
 
 **Fallback.** A site with fewer than 150 daily observations, or without weather data on that day, gets a smoothed climatology: the mean
-and spread of all past observations around that day of the year, with seasons without observations (ice) bridged linearly. In December
-2026 no site needs it. If fewer than half of
-the sites have weather data, no file is written and the run fails.
+and spread of all past observations around that day of the year, with seasons without observations (ice) bridged linearly. On 26 December
+2026 no site needed it. The run checks all 34 sites and writes the site report even when the first five lack weather.
+At least 17 sites must have a heat balance forecast for the run to produce an ensemble file.
 
 ## Hindcast
 

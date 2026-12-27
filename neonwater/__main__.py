@@ -93,9 +93,6 @@ def forecast(out, reference, targets_source):
         last = f"{observed.index[-1]:%Y-%m-%d}" if len(observed) else ""
         report.append((site, method, last, note))
         print(*report[-1], sep="  ", flush=True)
-        if len(report) == 5 and not any(r[1] == "heat balance" for r in report):
-            fail(f"no weather for the first five sites ({note}). The storage of the challenge may be down or "
-                 "its newest weather forecast is more than five days old. No file was written.")
 
     out.mkdir(parents=True, exist_ok=True)
     report = pd.DataFrame(report, columns=["site", "method", "last_observation", "note"])

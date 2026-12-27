@@ -133,3 +133,29 @@ def test_recent_observations_pull_the_forecast(world, tmp_path):
     b = pd.read_csv(cli.forecast(tmp_path / "b", TODAY, warm))
     change = (b.prediction - a.prediction)[a.site_id == "AAAA"].groupby(a.datetime).mean()
     assert 0.1 < change.iloc[0] < 1.0 and abs(change.iloc[-1]) < 0.5 * change.iloc[0]
+
+
+@pytest.mark.parametrize("missing", [5, 17, 18])
+def test_weather_threshold_uses_the_whole_network(world, tmp_path, monkeypatch, missing):
+    sites = pd.read_csv(cli.ROOT / "data" / "sites.csv")
+    assert len(sites) == 34
+    unavailable = set(sites.site.iloc[:missing])
+    sites.to_csv(tmp_path / "sites.csv", index=False)
+    monkeypatch.setattr(cli, "SITES", tmp_path / "sites.csv")
+
+    def sample(site, *args):
+        method = "climatology" if site in unavailable else "heat balance"
+        return np.tile([9., 11.], (35, 1)), method, "local test"
+
+    monkeypatch.setattr(cli, "one_site", sample)
+    out = tmp_path / "out"
+    if missing == 18:
+        with pytest.raises(SystemExit):
+            cli.forecast(out, TODAY, world.targets)
+        assert not list(out.glob("*.csv.gz"))
+    else:
+        path = cli.forecast(out, TODAY, world.targets)
+        assert check(path, set(sites.site)) == []
+    report = methods(out)
+    assert len(report) == 34
+    assert {s for s, m in report.items() if m == "climatology"} == unavailable
