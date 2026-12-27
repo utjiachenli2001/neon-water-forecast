@@ -142,4 +142,4 @@ A second run on the same day with the same inputs writes the same file. The chal
 
 The code, the tests and this text were written with the help of an AI assistant (Claude, Anthropic).
 
-Last check by the author: YYYY-MM-DD
+Last update: 2026-12-27
